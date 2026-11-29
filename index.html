@@ -1194,11 +1194,7 @@
   <div class="modal-card">
     <div class="modal-title" id="modalTitle">Create AWB</div>
     <div class="modal-sub">Select pickup location:</div>
-    <div class="modal-options">
-      <button class="modal-opt-btn" data-loc="Menya">Menya</button>
-      <button class="modal-opt-btn" data-loc="Mahalla">Mahalla</button>
-      <button class="modal-opt-btn" data-loc="Mashaya">Mashaya</button>
-    </div>
+    <div class="modal-options" id="locOptions"></div>
     <button class="modal-cancel" id="closeModalBtn">Cancel</button>
   </div>
 </div>
@@ -1371,7 +1367,7 @@
       <div class="edit-field-group"><label>Shipping paid by</label><select id="exShipBy"><option value="customer">Customer</option><option value="store">Us (store)</option></select></div>
     </div>
     <div class="fs-pair">
-      <div class="edit-field-group"><label>Returned goods go to</label><select id="exLoc"><option>Menya</option><option>Mahalla</option><option>Mashaya</option></select></div>
+      <div class="edit-field-group"><label>Returned goods go to</label><select id="exLoc"></select></div>
       <div class="edit-field-group"><label>Pickup date</label><input type="date" id="exDate" class="reschedule-date-input"></div>
     </div>
     <div class="modal-field-error" id="exDateError">Fridays aren't available for pickup — please choose another day.</div>
@@ -1471,6 +1467,15 @@
         <button type="button" class="sz-btn" id="szTBtn">Check</button>
       </div>
       <div class="sz-msg" id="szTOut"></div>
+    </div>
+    <div class="sz-test">
+      <div class="sz-label">Pickup locations</div>
+      <div class="sz-muted" style="margin-bottom:8px">Shown when you create an AWB, a return or an exchange. The name, address, phone and Aramex account are sent with the webhook.</div>
+      <div id="plList"></div>
+      <div class="sz-actions" style="margin-top:0;">
+        <button type="button" class="sz-btn primary" id="plNewBtn">+ Add location</button>
+        <span class="sz-muted" id="plStatus"></span>
+      </div>
     </div>
     <div class="pi-sbar"><button class="modal-cancel" id="szCloseBtn">Close</button></div>
   </div>
@@ -2156,6 +2161,44 @@ try{
 
   const $ = id => document.getElementById(id);
 
+  // ---- Pickup locations: managed in the Shipping zones window, saved in store_settings (key "pickup_locations") ----
+  const PL_ACCOUNTS = ['UVA', 'UVA Mahalla'];
+  const PL_DEFAULTS = [
+    { name:'Menya', line1:'', line2:'', phone:'', account:'UVA' },
+    { name:'Mahalla', line1:'', line2:'', phone:'', account:'UVA' },
+    { name:'Mashaya', line1:'', line2:'', phone:'', account:'UVA' }
+  ];
+  let pickupLocs = PL_DEFAULTS.map(x => Object.assign({}, x));
+  let plLoaded = false;
+  function plClean(arr){
+    return (Array.isArray(arr) ? arr : []).map(x => ({
+      name: String((x && x.name) || '').trim(), line1: String((x && x.line1) || '').trim(),
+      line2: String((x && x.line2) || '').trim(), phone: String((x && x.phone) || '').trim(),
+      account: PL_ACCOUNTS.indexOf(x && x.account) >= 0 ? x.account : 'UVA'
+    })).filter(x => x.name);
+  }
+  async function loadPickupLocs(){
+    try{
+      const r = await window.sb.from('store_settings').select('*');
+      if(!r.error){
+        const row = (r.data || []).find(x => x.key === 'pickup_locations');
+        if(row && Array.isArray(row.value)) pickupLocs = plClean(row.value);   // no row yet: keep the 3 defaults
+        plLoaded = true;
+      }
+    }catch(e){ /* keep what we have */ }
+    return pickupLocs;
+  }
+  // What the webhook gets for a location, next to the existing "pickup location" (the name).
+  function plFields(name){
+    const l = pickupLocs.find(x => x.name === name) || {};
+    return { 'pickup_line1': l.line1 || '', 'pickup_line2': l.line2 || '', 'pickup_phone': l.phone || '', 'pickup_account': l.account || 'UVA' };
+  }
+  function plFillLocModal(){
+    $('locOptions').innerHTML = pickupLocs.length
+      ? pickupLocs.map(l => `<button class="modal-opt-btn" data-loc="${escapeHtml(l.name)}">${escapeHtml(l.name)}</button>`).join('')
+      : '<div class="sz-muted" style="padding:6px 2px">No pickup locations yet. Add one from Shipping zones.</div>';
+  }
+
   function pk(o){
     return o['Order Serial'];
   }
@@ -2681,11 +2724,13 @@ try{
     return false;
   }
 
-  function promptLocationSelection(btn, serial){
+  async function promptLocationSelection(btn, serial){
     currentTargetBtn = btn;
     currentOrderSerial = serial;
     const isReplace = btn.classList.contains('replace-mode');
     $('modalTitle').textContent = (btn.hasAttribute('data-return') ? 'Return #' : (isReplace ? 'Replace AWB #' : 'Create AWB #')) + serial;
+    await loadPickupLocs();
+    plFillLocModal();
     $('locationModal').classList.add('active');
   }
 
@@ -2700,16 +2745,16 @@ try{
     if(e.target === $('locationModal')) hideModal();
   });
 
-  document.querySelectorAll('#locationModal .modal-opt-btn').forEach(optBtn => {
-    optBtn.addEventListener('click', () => {
-      const selectedLocation = optBtn.getAttribute('data-loc');
-      const btn = currentTargetBtn;
-      const serial = currentOrderSerial;
-      hideModal();
+  $('locOptions').addEventListener('click', (e) => {
+    const optBtn = e.target.closest('[data-loc]');
+    if(!optBtn) return;
+    const selectedLocation = optBtn.getAttribute('data-loc');
+    const btn = currentTargetBtn;
+    const serial = currentOrderSerial;
+    hideModal();
 
-      if(!btn || !serial) return;
-      promptPickupDateSelection(btn, serial, selectedLocation);
-    });
+    if(!btn || !serial) return;
+    promptPickupDateSelection(btn, serial, selectedLocation);
   });
 
   // ---- Pickup date flow: pick a date (no Fridays), compute Aramex timestamps, send webhook ----
@@ -2785,7 +2830,7 @@ try{
     if(!isReplace && !(await guardStatus(btn, serial, 'request needed'))) return;
     logOrderAction(serial, isReplace ? 'Replace AWB requested' : 'Create AWB requested', `${location} — pickup ${val}`);
 
-    await sendMakeWebhook(btn, {
+    await sendMakeWebhook(btn, Object.assign({
       "order serial": serial,
       "pickup location": location,
       "pickup date": toPickupDateLabel(pickupDate),
@@ -2794,7 +2839,7 @@ try{
       "ClosingTimestamp": toAramexDate(closingTs),
       "from": toCustomerDate(from),
       "to": toCustomerDate(to)
-    }, `AWB Created (${location})`);
+    }, plFields(location)), `AWB Created (${location})`);
   });
 
   // ============ RETURN / EXCHANGE (delivered orders only) ============
@@ -2802,7 +2847,7 @@ try{
   // Exchange also rewrites the order's rows in the Items sheet exactly like "update order" (stock follows by SKU).
   function pickupFieldsFor(pickupDate, location){
     const from = nextValidDay(pickupDate), to = nextValidDay(nextValidDay(from));
-    return {
+    return Object.assign({
       'pickup location': location,
       'pickup date': toPickupDateLabel(pickupDate),
       'ReadyTimestamp': toAramexDate(atTime(pickupDate, 11, 0)),
@@ -2810,7 +2855,7 @@ try{
       'ClosingTimestamp': toAramexDate(atTime(pickupDate, 13, 0)),
       'from': toCustomerDate(from),
       'to': toCustomerDate(to)
-    };
+    }, plFields(location));
   }
   const exMoney = n => (Math.round(n * 100) / 100).toLocaleString('en-US', {maximumFractionDigits: 2});
   const exRows = list => list.map(it => ({ item: it.name, sku: it.manual ? '' : (it.sku || ''), quantity: it.qty, salePrice: it.salePrice || 0, weight: it.weight || 0 }));
@@ -2880,6 +2925,8 @@ try{
     $('exShip').value = !isNaN(shipVal) ? String(shipVal) : '';
     $('exShipBy').value = 'customer';
     $('exSearch').value = ''; $('exQty').value = '1'; $('exSearchResults').classList.remove('show');
+    await loadPickupLocs();
+    $('exLoc').innerHTML = pickupLocs.map(l => `<option value="${escapeHtml(l.name)}">${escapeHtml(l.name)}</option>`).join('');
     $('exLoc').selectedIndex = 0; $('exDate').value = ''; $('exDate').min = ymd(new Date());
     $('exDateError').classList.remove('show'); $('exError').classList.remove('show');
     $('exModalTitle').textContent = 'Exchange: ' + (order['order ID'] || serial);
@@ -2941,6 +2988,7 @@ try{
     const pickupDate = parseDateOnly(val);
     if(isFriday(pickupDate)){ $('exDateError').classList.add('show'); return; }
     const loc = $('exLoc').value;
+    if(!loc) return fail('Add a pickup location first (Shipping zones).');
     // Final items of the order = what stays + what is received (same SKU and price are merged).
     const finalList = exOld.filter(it => it.qty - it.ret > 0).map(it => Object.assign({}, it, { qty: it.qty - it.ret }));
     exNew.forEach(n => {
@@ -8780,8 +8828,90 @@ ${invoiceFootHtml('')}`;
     m.className = r.error ? 'sz-msg err' : 'sz-msg ok'; m.textContent = r.error ? r.error.message : 'Saved';
     if(!r.error){ openPkgFee = v; opPaintFee(); }
   });
-  window.openShipZones = () => { $('szTOut').textContent = ''; $('shipZonesModal').classList.add('active'); Promise.resolve(window.loadGeoFromDb && window.loadGeoFromDb()).then(szLoad, szLoad); szLoadFee(); };
+  window.openShipZones = () => { $('szTOut').textContent = ''; $('shipZonesModal').classList.add('active'); Promise.resolve(window.loadGeoFromDb && window.loadGeoFromDb()).then(szLoad, szLoad); szLoadFee(); plOpen(); };
   $('szCloseBtn').addEventListener('click', () => $('shipZonesModal').classList.remove('active'));
+
+  /* ---- Pickup locations editor (inside the Shipping zones window) ---- */
+  let plDraft = [];   // [{ d: fields being edited, snap: last saved copy or null }]
+  const plBlank = () => ({ name:'', line1:'', line2:'', phone:'', account:'UVA' });
+  function plRowHtml(row, i){
+    const d = row.d, f = 'style="width:100%;text-align:start"';
+    return `<div class="sz-zone" data-p="${i}">
+      <div class="sz-head"><input type="text" class="pl-name" placeholder="Location name (e.g. Mashaya)" value="${escapeHtml(d.name)}"></div>
+      <div class="sz-label">Address</div>
+      <div class="sz-row"><input type="text" class="pl-line1" ${f} placeholder="Address line 1" value="${escapeHtml(d.line1)}"></div>
+      <div class="sz-row"><input type="text" class="pl-line2" ${f} placeholder="Address line 2" value="${escapeHtml(d.line2)}"></div>
+      <div class="sz-label">Phone</div>
+      <div class="sz-row"><input type="tel" class="pl-phone" ${f} inputmode="tel" placeholder="Phone number" value="${escapeHtml(d.phone)}"></div>
+      <div class="sz-label">Aramex account</div>
+      <div class="sz-row"><select class="pl-account">${PL_ACCOUNTS.map(a => `<option value="${a}"${d.account === a ? ' selected' : ''}>${a}</option>`).join('')}</select></div>
+      <div class="sz-actions"><button type="button" class="sz-btn primary pl-save">Save</button>
+        <button type="button" class="sz-btn danger pl-del">Remove</button></div>
+      <div class="sz-msg"></div>
+    </div>`;
+  }
+  function plRender(){
+    $('plList').innerHTML = plDraft.length ? plDraft.map(plRowHtml).join('') : '<div class="items-editor-empty">No pickup locations yet. Tap "+ Add location".</div>';
+  }
+  async function plOpen(){
+    $('plStatus').textContent = 'Loading…';
+    await loadPickupLocs();
+    plDraft = pickupLocs.map(l => ({ d: Object.assign({}, l), snap: Object.assign({}, l) }));
+    plRender();
+    $('plStatus').textContent = '';
+  }
+  async function plPersist(list){
+    return window.sb.from('store_settings').upsert({ key: 'pickup_locations', value: list }, { onConflict: 'key' });
+  }
+  async function plSave(i){
+    const el = $('plList').querySelector('.sz-zone[data-p="' + i + '"]'), msg = el.querySelector('.sz-msg'), row = plDraft[i], d = row.d;
+    const bad = t => { msg.className = 'sz-msg err'; msg.textContent = t; };
+    d.name = d.name.trim(); d.line1 = d.line1.trim(); d.line2 = d.line2.trim(); d.phone = d.phone.trim();
+    if(!d.name) return bad('Enter a name');
+    if(!d.line1) return bad('Enter address line 1');
+    if(!d.phone) return bad('Enter a phone number');
+    if(plDraft.some((r, j) => j !== i && r.d.name.trim().toLowerCase() === d.name.toLowerCase())) return bad('Another location already has this name');
+    const list = plDraft.map((r, j) => j === i ? Object.assign({}, d) : r.snap).filter(Boolean);
+    msg.className = 'sz-msg'; msg.textContent = 'Saving…';
+    const r = await plPersist(list);
+    if(r.error) return bad(r.error.message);
+    row.snap = Object.assign({}, d);
+    pickupLocs = plClean(list); plLoaded = true;
+    msg.className = 'sz-msg ok'; msg.textContent = 'Saved';
+  }
+  async function plRemove(i){
+    const row = plDraft[i];
+    if(!row.snap){ plDraft.splice(i, 1); plRender(); return; }
+    if(!confirm('Remove "' + row.snap.name + '"?\nOld orders keep their pickup location name.')) return;
+    const el = $('plList').querySelector('.sz-zone[data-p="' + i + '"]'), msg = el.querySelector('.sz-msg');
+    const list = plDraft.filter((r, j) => j !== i).map(r => r.snap).filter(Boolean);
+    const r = await plPersist(list);
+    if(r.error){ msg.className = 'sz-msg err'; msg.textContent = r.error.message; return; }
+    pickupLocs = plClean(list); plLoaded = true;
+    plDraft.splice(i, 1); plRender();
+  }
+  function plOnEdit(e){
+    const el = e.target.closest('.sz-zone'); if(!el) return;
+    const row = plDraft[+el.getAttribute('data-p')]; if(!row) return;
+    const c = e.target.classList;
+    if(c.contains('pl-name')) row.d.name = e.target.value;
+    else if(c.contains('pl-line1')) row.d.line1 = e.target.value;
+    else if(c.contains('pl-line2')) row.d.line2 = e.target.value;
+    else if(c.contains('pl-phone')) row.d.phone = e.target.value;
+    else if(c.contains('pl-account')) row.d.account = e.target.value;
+  }
+  $('plList').addEventListener('input', plOnEdit);
+  $('plList').addEventListener('change', plOnEdit);
+  $('plList').addEventListener('click', (e) => {
+    const el = e.target.closest('.sz-zone'); if(!el) return;
+    const i = +el.getAttribute('data-p');
+    if(e.target.classList.contains('pl-save')) plSave(i);
+    else if(e.target.classList.contains('pl-del')) plRemove(i);
+  });
+  $('plNewBtn').addEventListener('click', () => {
+    plDraft.push({ d: plBlank(), snap: null }); plRender();
+    const last = $('plList').lastElementChild; if(last){ last.scrollIntoView({ block: 'center' }); const n = last.querySelector('.pl-name'); if(n) n.focus(); }
+  });
   /* ---- Payment methods: which options the checkout offers. Saved in store_settings (key "payments") so the server can enforce it live, without a rebuild. ---- */
   window.openPayMethods = async () => {
     const m = $('pmMsg'); m.textContent = ''; m.className = 'sz-msg';
