@@ -736,19 +736,24 @@
   .items-editor-row .ie-price:focus{border-color:var(--sage);}
   .ie-price-wrap{display:flex;flex-direction:column;align-items:center;gap:1px;}
   .ie-price-wrap small{font-size:9.5px;color:var(--cream-dim);font-weight:600;}
-  /* ---- Shipping zones ---- */
-  .modal-card.edit-card.sz-card{max-width:560px;}
-  .sz-card input,.sz-card select{background:var(--panel-2);border:1px solid var(--line);color:var(--cream);padding:9px 10px;border-radius:10px;font-family:'Cairo',sans-serif;font-weight:600;font-size:13px;box-sizing:border-box;min-width:0;outline:none;}
-  .sz-card input:focus,.sz-card select:focus{border-color:var(--gold);}
-  .sz-cover{font-size:12px;font-weight:600;padding:8px 10px;border-radius:10px;margin-bottom:12px;line-height:1.5;}
+  /* ---- Shipping module ---- */
+  .modal-card.edit-card.sz-card{max-width:640px;}
+  .sz-card input,.sz-card select{background:var(--panel-2);border:1px solid var(--line);color:var(--cream);padding:10px 12px;border-radius:10px;font-family:'Cairo',sans-serif;font-weight:600;font-size:13px;box-sizing:border-box;min-width:0;outline:none;transition:border-color .15s ease, box-shadow .15s ease;}
+  .sz-card input:focus,.sz-card select:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft);}
+  .sz-card .modal-sub{margin-bottom:12px;}
+  .sz-tabs{display:flex;gap:4px;padding:4px;background:var(--panel-2);border:1px solid var(--line);border-radius:14px;margin:4px 0 14px;}
+  .sz-tab{flex:1;text-align:center;padding:10px 8px;border-radius:10px;background:transparent;border:none;color:var(--cream-dim);font-family:'Cairo',sans-serif;font-weight:700;font-size:13px;cursor:pointer;transition:all .15s ease;}
+  .sz-tab:hover{color:var(--cream);}
+  .sz-tab.active{background:var(--gold);color:#fff;box-shadow:var(--shadow-sm);}
+  .sz-cover{font-size:12px;font-weight:600;padding:10px 12px;border-radius:12px;margin-bottom:14px;line-height:1.5;}
   .sz-cover.warn{background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;}
   .sz-cover.ok{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;}
-  .sz-zone{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;background:var(--panel);}
-  .sz-head{display:flex;gap:10px;align-items:center;margin-bottom:10px;}
-  .sz-head .sz-name{flex:1;font-weight:800;font-size:14px;}
+  .sz-zone,.pl-card{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px;background:var(--panel);box-shadow:var(--shadow-sm);}
+  .sz-head{display:flex;gap:10px;align-items:center;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line);}
+  .sz-head .sz-name{flex:1;font-weight:800;font-size:15px;}
   .sz-head label{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:var(--cream-dim);white-space:nowrap;}
-  .sz-head label input{width:auto;padding:0;}
-  .sz-label{font-size:11.5px;font-weight:800;color:var(--cream-dim);margin:10px 0 6px;text-transform:uppercase;letter-spacing:.03em;}
+  .sz-head label input{width:auto;padding:0;box-shadow:none;}
+  .sz-label{font-size:11px;font-weight:800;color:var(--cream-dim);margin:12px 0 6px;text-transform:uppercase;letter-spacing:.04em;}
   .sz-row{display:flex;gap:6px;align-items:center;margin-bottom:6px;font-size:12.5px;color:var(--cream-dim);font-weight:600;flex-wrap:wrap;}
   .sz-row input{width:82px;text-align:center;}
   .sz-x{background:transparent;border:none;color:var(--cream-dim);font-size:18px;line-height:1;cursor:pointer;padding:2px 6px;}
@@ -759,16 +764,26 @@
   .sz-muted{font-size:12px;color:var(--cream-dim);}
   .sz-addarea{display:flex;gap:6px;flex-wrap:wrap;}
   .sz-addarea select{flex:1;min-width:120px;}
-  .sz-btn{padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);color:var(--cream);font-family:'Cairo',sans-serif;font-weight:700;font-size:13px;cursor:pointer;}
+  .sz-btn{padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);color:var(--cream);font-family:'Cairo',sans-serif;font-weight:700;font-size:13px;cursor:pointer;transition:all .15s ease;}
+  .sz-btn:hover{border-color:var(--gold);}
   .sz-btn.primary{background:var(--sage);border-color:var(--sage);color:#fff;}
+  .sz-btn.primary:hover{filter:brightness(1.07);}
   .sz-btn.danger{color:var(--rust);}
-  .sz-actions{display:flex;gap:8px;margin-top:12px;align-items:center;}
+  .sz-btn.danger:hover{border-color:var(--rust);}
+  .sz-actions{display:flex;gap:8px;margin-top:14px;align-items:center;}
   .sz-msg{font-size:12px;font-weight:700;margin-top:8px;}
   .sz-msg.ok{color:var(--sage);} .sz-msg.err{color:var(--rust);}
-  .sz-test{border-top:1px dashed var(--line);margin-top:14px;padding-top:10px;}
-  .sz-tabs{display:flex;gap:8px;margin:2px 0 12px;}
-  .sz-tab{flex:1;text-align:center;padding:10px 8px;border-radius:12px;background:var(--panel);border:1px solid var(--line);color:var(--cream-dim);font-family:'Cairo',sans-serif;font-weight:700;font-size:13px;cursor:pointer;transition:all .15s ease;}
-  .sz-tab.active{background:var(--gold);border-color:var(--gold);color:#fff;}
+  .sz-test{border:1px solid var(--line);border-radius:16px;margin-top:14px;padding:12px 14px;background:var(--panel);}
+  .sz-test .sz-label{margin-top:0;}
+  .pl-top{display:flex;gap:10px;align-items:center;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line);}
+  .pl-top .pl-name{flex:1;font-weight:800;font-size:15px;}
+  .pl-badge{font-size:11px;font-weight:800;padding:4px 11px;border-radius:999px;background:var(--gold-soft);color:var(--gold);white-space:nowrap;}
+  .pl-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;}
+  .pl-f{display:flex;flex-direction:column;gap:4px;min-width:0;}
+  .pl-f.full{grid-column:1 / -1;}
+  .pl-f label{font-size:11px;font-weight:800;color:var(--cream-dim);text-transform:uppercase;letter-spacing:.04em;}
+  .pl-f input,.pl-f select{width:100%;}
+  @media (max-width:520px){ .pl-grid{grid-template-columns:1fr;} .sz-tab{font-size:12px;padding:9px 4px;} }
   .ie-tag-custom{
     display:inline-block;font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;
     background:var(--gold-soft);color:var(--gold);margin-inline-start:6px;
@@ -2172,16 +2187,16 @@ try{
   // ---- Pickup locations: managed in the Shipping zones window, saved in store_settings (key "pickup_locations") ----
   const PL_ACCOUNTS = ['UVA', 'UVA Mahalla'];
   const PL_DEFAULTS = [
-    { name:'Menya', line1:'', line2:'', phone:'', account:'UVA' },
-    { name:'Mahalla', line1:'', line2:'', phone:'', account:'UVA' },
-    { name:'Mashaya', line1:'', line2:'', phone:'', account:'UVA' }
+    { name:'Menya', line1:'', line2:'', gov:'', city:'', phone:'', account:'UVA' },
+    { name:'Mahalla', line1:'', line2:'', gov:'', city:'', phone:'', account:'UVA' },
+    { name:'Mashaya', line1:'', line2:'', gov:'', city:'', phone:'', account:'UVA' }
   ];
   let pickupLocs = PL_DEFAULTS.map(x => Object.assign({}, x));
   let plLoaded = false;
   function plClean(arr){
     return (Array.isArray(arr) ? arr : []).map(x => ({
       name: String((x && x.name) || '').trim(), line1: String((x && x.line1) || '').trim(),
-      line2: String((x && x.line2) || '').trim(), phone: String((x && x.phone) || '').trim(),
+      line2: String((x && x.line2) || '').trim(), gov: String((x && x.gov) || '').trim(), city: String((x && x.city) || '').trim(), phone: String((x && x.phone) || '').trim(),
       account: PL_ACCOUNTS.indexOf(x && x.account) >= 0 ? x.account : 'UVA'
     })).filter(x => x.name);
   }
@@ -2199,7 +2214,7 @@ try{
   // What the webhook gets for a location, next to the existing "pickup location" (the name).
   function plFields(name){
     const l = pickupLocs.find(x => x.name === name) || {};
-    return { 'pickup_line1': l.line1 || '', 'pickup_line2': l.line2 || '', 'pickup_phone': l.phone || '', 'pickup_account': l.account || 'UVA' };
+    return { 'pickup_line1': l.line1 || '', 'pickup_line2': l.line2 || '', 'pickup_gov': l.gov || '', 'pickup_city': l.city || '', 'pickup_phone': l.phone || '', 'pickup_account': l.account || 'UVA' };
   }
   function plFillLocModal(){
     $('locOptions').innerHTML = pickupLocs.length
@@ -8849,18 +8864,27 @@ ${invoiceFootHtml('')}`;
 
   /* ---- Pickup locations editor (second tab of the Shipping window) ---- */
   let plDraft = [];   // [{ d: fields being edited, snap: last saved copy or null }]
-  const plBlank = () => ({ name:'', line1:'', line2:'', phone:'', account:'UVA' });
+  const plBlank = () => ({ name:'', line1:'', line2:'', gov:'', city:'', phone:'', account:'UVA' });
+  function plGovOptions(cur){
+    const names = Object.keys(GOV_CITIES); if(cur && names.indexOf(cur) < 0) names.push(cur);
+    return szOpt('', 'Select governorate') + names.map(g => `<option value="${escapeHtml(g)}"${g === cur ? ' selected' : ''}>${escapeHtml(g)}</option>`).join('');
+  }
+  function plCityOptions(gov, cur){
+    const names = (GOV_CITIES[gov] || []).slice(); if(cur && names.indexOf(cur) < 0) names.push(cur);
+    return szOpt('', gov ? 'Select city' : 'Select governorate first') + names.map(c => `<option value="${escapeHtml(c)}"${c === cur ? ' selected' : ''}>${escapeHtml(c)}</option>`).join('');
+  }
   function plRowHtml(row, i){
-    const d = row.d, f = 'style="width:100%;text-align:start"';
-    return `<div class="sz-zone" data-p="${i}">
-      <div class="sz-head"><input type="text" class="pl-name" placeholder="Location name (e.g. Mashaya)" value="${escapeHtml(d.name)}"></div>
-      <div class="sz-label">Address</div>
-      <div class="sz-row"><input type="text" class="pl-line1" ${f} placeholder="Address line 1" value="${escapeHtml(d.line1)}"></div>
-      <div class="sz-row"><input type="text" class="pl-line2" ${f} placeholder="Address line 2" value="${escapeHtml(d.line2)}"></div>
-      <div class="sz-label">Phone</div>
-      <div class="sz-row"><input type="tel" class="pl-phone" ${f} inputmode="tel" placeholder="Phone number" value="${escapeHtml(d.phone)}"></div>
-      <div class="sz-label">Aramex account</div>
-      <div class="sz-row"><select class="pl-account">${PL_ACCOUNTS.map(a => `<option value="${a}"${d.account === a ? ' selected' : ''}>${a}</option>`).join('')}</select></div>
+    const d = row.d;
+    return `<div class="pl-card" data-p="${i}">
+      <div class="pl-top"><input type="text" class="pl-name" placeholder="Location name (e.g. Mashaya)" value="${escapeHtml(d.name)}"><span class="pl-badge">${escapeHtml(d.account)}</span></div>
+      <div class="pl-grid">
+        <div class="pl-f full"><label>Address line 1</label><input type="text" class="pl-line1" placeholder="Street, building" value="${escapeHtml(d.line1)}"></div>
+        <div class="pl-f full"><label>Address line 2</label><input type="text" class="pl-line2" placeholder="Landmark, floor (optional)" value="${escapeHtml(d.line2)}"></div>
+        <div class="pl-f"><label>Governorate</label><select class="pl-gov">${plGovOptions(d.gov)}</select></div>
+        <div class="pl-f"><label>City</label><select class="pl-city">${plCityOptions(d.gov, d.city)}</select></div>
+        <div class="pl-f"><label>Phone</label><input type="tel" class="pl-phone" inputmode="tel" placeholder="Phone number" value="${escapeHtml(d.phone)}"></div>
+        <div class="pl-f"><label>Aramex account</label><select class="pl-account">${PL_ACCOUNTS.map(a => `<option value="${a}"${d.account === a ? ' selected' : ''}>${a}</option>`).join('')}</select></div>
+      </div>
       <div class="sz-actions"><button type="button" class="sz-btn primary pl-save">Save</button>
         <button type="button" class="sz-btn danger pl-del">Remove</button></div>
       <div class="sz-msg"></div>
@@ -8872,6 +8896,7 @@ ${invoiceFootHtml('')}`;
   async function plOpen(){
     $('plStatus').textContent = 'Loading…';
     await loadPickupLocs();
+    if(window.loadGeoFromDb) await window.loadGeoFromDb();
     plDraft = pickupLocs.map(l => ({ d: Object.assign({}, l), snap: Object.assign({}, l) }));
     plRender();
     $('plStatus').textContent = '';
@@ -8880,11 +8905,13 @@ ${invoiceFootHtml('')}`;
     return window.sb.from('store_settings').upsert({ key: 'pickup_locations', value: list }, { onConflict: 'key' });
   }
   async function plSave(i){
-    const el = $('plList').querySelector('.sz-zone[data-p="' + i + '"]'), msg = el.querySelector('.sz-msg'), row = plDraft[i], d = row.d;
+    const el = $('plList').querySelector('.pl-card[data-p="' + i + '"]'), msg = el.querySelector('.sz-msg'), row = plDraft[i], d = row.d;
     const bad = t => { msg.className = 'sz-msg err'; msg.textContent = t; };
-    d.name = d.name.trim(); d.line1 = d.line1.trim(); d.line2 = d.line2.trim(); d.phone = d.phone.trim();
+    d.name = d.name.trim(); d.gov = d.gov.trim(); d.city = d.city.trim(); d.line1 = d.line1.trim(); d.line2 = d.line2.trim(); d.phone = d.phone.trim();
     if(!d.name) return bad('Enter a name');
     if(!d.line1) return bad('Enter address line 1');
+    if(!d.gov) return bad('Choose the governorate');
+    if(!d.city) return bad('Choose the city');
     if(!d.phone) return bad('Enter a phone number');
     if(plDraft.some((r, j) => j !== i && r.d.name.trim().toLowerCase() === d.name.toLowerCase())) return bad('Another location already has this name');
     const list = plDraft.map((r, j) => j === i ? Object.assign({}, d) : r.snap).filter(Boolean);
@@ -8899,7 +8926,7 @@ ${invoiceFootHtml('')}`;
     const row = plDraft[i];
     if(!row.snap){ plDraft.splice(i, 1); plRender(); return; }
     if(!confirm('Remove "' + row.snap.name + '"?\nOld orders keep their pickup location name.')) return;
-    const el = $('plList').querySelector('.sz-zone[data-p="' + i + '"]'), msg = el.querySelector('.sz-msg');
+    const el = $('plList').querySelector('.pl-card[data-p="' + i + '"]'), msg = el.querySelector('.sz-msg');
     const list = plDraft.filter((r, j) => j !== i).map(r => r.snap).filter(Boolean);
     const r = await plPersist(list);
     if(r.error){ msg.className = 'sz-msg err'; msg.textContent = r.error.message; return; }
@@ -8907,19 +8934,24 @@ ${invoiceFootHtml('')}`;
     plDraft.splice(i, 1); plRender();
   }
   function plOnEdit(e){
-    const el = e.target.closest('.sz-zone'); if(!el) return;
+    const el = e.target.closest('.pl-card'); if(!el) return;
     const row = plDraft[+el.getAttribute('data-p')]; if(!row) return;
     const c = e.target.classList;
     if(c.contains('pl-name')) row.d.name = e.target.value;
     else if(c.contains('pl-line1')) row.d.line1 = e.target.value;
     else if(c.contains('pl-line2')) row.d.line2 = e.target.value;
     else if(c.contains('pl-phone')) row.d.phone = e.target.value;
-    else if(c.contains('pl-account')) row.d.account = e.target.value;
+    else if(c.contains('pl-gov')){
+      row.d.gov = e.target.value; row.d.city = '';
+      el.querySelector('.pl-city').innerHTML = plCityOptions(row.d.gov, '');
+    }
+    else if(c.contains('pl-city')) row.d.city = e.target.value;
+    else if(c.contains('pl-account')){ row.d.account = e.target.value; el.querySelector('.pl-badge').textContent = e.target.value; }
   }
   $('plList').addEventListener('input', plOnEdit);
   $('plList').addEventListener('change', plOnEdit);
   $('plList').addEventListener('click', (e) => {
-    const el = e.target.closest('.sz-zone'); if(!el) return;
+    const el = e.target.closest('.pl-card'); if(!el) return;
     const i = +el.getAttribute('data-p');
     if(e.target.classList.contains('pl-save')) plSave(i);
     else if(e.target.classList.contains('pl-del')) plRemove(i);
