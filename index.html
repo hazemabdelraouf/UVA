@@ -766,6 +766,9 @@
   .sz-msg{font-size:12px;font-weight:700;margin-top:8px;}
   .sz-msg.ok{color:var(--sage);} .sz-msg.err{color:var(--rust);}
   .sz-test{border-top:1px dashed var(--line);margin-top:14px;padding-top:10px;}
+  .sz-tabs{display:flex;gap:8px;margin:2px 0 12px;}
+  .sz-tab{flex:1;text-align:center;padding:10px 8px;border-radius:12px;background:var(--panel);border:1px solid var(--line);color:var(--cream-dim);font-family:'Cairo',sans-serif;font-weight:700;font-size:13px;cursor:pointer;transition:all .15s ease;}
+  .sz-tab.active{background:var(--gold);border-color:var(--gold);color:#fff;}
   .ie-tag-custom{
     display:inline-block;font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;
     background:var(--gold-soft);color:var(--gold);margin-inline-start:6px;
@@ -1445,7 +1448,12 @@
 <!-- ============ SHIPPING ZONES MODAL ============ -->
 <div class="modal-overlay fs-modal" id="shipZonesModal">
   <div class="modal-card edit-card sz-card">
-    <div class="modal-title">Shipping zones</div>
+    <div class="modal-title">Shipping</div>
+    <div class="sz-tabs">
+      <button type="button" class="sz-tab active" data-sztab="zones">Shipping zones</button>
+      <button type="button" class="sz-tab" data-sztab="pickup">Pickup locations</button>
+    </div>
+    <div id="szPaneZones">
     <div class="modal-sub">Price by zone and weight. The website and "New order" use these prices.</div>
     <div class="sz-cover" id="szCover"></div>
     <div id="szList"></div>
@@ -1468,9 +1476,9 @@
       </div>
       <div class="sz-msg" id="szTOut"></div>
     </div>
-    <div class="sz-test">
-      <div class="sz-label">Pickup locations</div>
-      <div class="sz-muted" style="margin-bottom:8px">Shown when you create an AWB, a return or an exchange. The name, address, phone and Aramex account are sent with the webhook.</div>
+    </div>
+    <div id="szPanePickup" style="display:none">
+      <div class="modal-sub">Shown when you create an AWB, a return or an exchange. The name, address, phone and Aramex account are sent with the webhook.</div>
       <div id="plList"></div>
       <div class="sz-actions" style="margin-top:0;">
         <button type="button" class="sz-btn primary" id="plNewBtn">+ Add location</button>
@@ -8828,10 +8836,18 @@ ${invoiceFootHtml('')}`;
     m.className = r.error ? 'sz-msg err' : 'sz-msg ok'; m.textContent = r.error ? r.error.message : 'Saved';
     if(!r.error){ openPkgFee = v; opPaintFee(); }
   });
-  window.openShipZones = () => { $('szTOut').textContent = ''; $('shipZonesModal').classList.add('active'); Promise.resolve(window.loadGeoFromDb && window.loadGeoFromDb()).then(szLoad, szLoad); szLoadFee(); plOpen(); };
+  window.openShipZones = () => { $('szTOut').textContent = ''; szTab('zones'); $('shipZonesModal').classList.add('active'); Promise.resolve(window.loadGeoFromDb && window.loadGeoFromDb()).then(szLoad, szLoad); szLoadFee(); plOpen(); };
   $('szCloseBtn').addEventListener('click', () => $('shipZonesModal').classList.remove('active'));
 
-  /* ---- Pickup locations editor (inside the Shipping zones window) ---- */
+  /* ---- Tabs at the top of the Shipping window ---- */
+  function szTab(name){
+    $('szPaneZones').style.display = name === 'zones' ? '' : 'none';
+    $('szPanePickup').style.display = name === 'pickup' ? '' : 'none';
+    document.querySelectorAll('#shipZonesModal .sz-tab').forEach(b => b.classList.toggle('active', b.getAttribute('data-sztab') === name));
+  }
+  document.querySelectorAll('#shipZonesModal .sz-tab').forEach(b => b.addEventListener('click', () => szTab(b.getAttribute('data-sztab'))));
+
+  /* ---- Pickup locations editor (second tab of the Shipping window) ---- */
   let plDraft = [];   // [{ d: fields being edited, snap: last saved copy or null }]
   const plBlank = () => ({ name:'', line1:'', line2:'', phone:'', account:'UVA' });
   function plRowHtml(row, i){
