@@ -1924,7 +1924,7 @@ const SB_WRITES = {
   addExpense: 'api_add_expense', editExpense: 'api_edit_expense', deleteExpense: 'api_delete_expense',
   addDebt: 'api_add_debt', settleDebt: 'api_settle_debt', editDebt: 'api_edit_debt', deleteDebt: 'api_delete_debt',
   addTransfer: 'api_add_transfer', addPurchase: 'api_add_purchase', updateOrderItems: 'api_update_order_items',
-  pruneOrderItems: 'api_prune_order_items', createOrder: 'api_create_order', searchCustomers: 'api_search_customers', setProductBalance: 'api_set_product_balance'
+  pruneOrderItems: 'api_prune_order_items', createOrder: 'api_create_order', searchCustomers: 'api_search_customers', setProductBalance: 'api_set_product_balance', setProductCost: 'api_set_product_cost'
 };
 window.sb = null;
 try{
@@ -6174,11 +6174,15 @@ ${invoiceFootHtml('')}`;
           </div>
           <div class="exp-actions" data-stock-actions="${r.row}">
             <button class="exp-action-btn" data-edit-stock="${r.row}">Edit quantity</button>
+            <button class="exp-action-btn" data-edit-cost="${r.row}">Edit avg cost</button>
           </div>
         </div>
       `).join('');
       list.querySelectorAll('[data-edit-stock]').forEach(btn => {
         btn.addEventListener('click', () => openStockEdit(Number(btn.getAttribute('data-edit-stock'))));
+      });
+      list.querySelectorAll('[data-edit-cost]').forEach(btn => {
+        btn.addEventListener('click', () => openCostEdit(Number(btn.getAttribute('data-edit-cost'))));
       });
     }
   }
@@ -6230,6 +6234,58 @@ ${invoiceFootHtml('')}`;
       repatchItemsHolders();
     } catch(e){
       console.error('setProductBalance error:', e);
+      err.textContent = 'Something went wrong, please try again.';
+      saveBtn.disabled = false; saveBtn.textContent = 'Save';
+    }
+  }
+  // ---- Inline average-cost edit: sets the product's average cost (EGP per unit) to exactly the number typed, via the
+  // "setProductCost" action (database function api_set_product_cost). Quantity and everything else are not touched.
+  // The stock value and the Main budget use this number, so it only changes from now on; past orders keep what they recorded. ----
+  function openCostEdit(row){
+    const product = allProducts.find(p => p._row === row);
+    const box = document.querySelector('[data-stock-actions="' + row + '"]');
+    if(!product || !box) return;
+    const current = Number(product.cost) || 0;
+    box.innerHTML = `
+      <div class="stock-edit">
+        <input type="number" step="any" min="0" inputmode="decimal" value="${+current.toFixed(2)}" id="costEditInput-${row}" title="New average cost (EGP per unit)">
+        <button class="exp-action-btn" data-save-cost="${row}">Save</button>
+        <button class="exp-action-btn" data-cancel-cost="${row}">Cancel</button>
+        <span class="stock-edit-err" id="costEditErr-${row}"></span>
+      </div>`;
+    const input = $('costEditInput-' + row);
+    input.focus(); input.select();
+    box.querySelector('[data-cancel-cost]').addEventListener('click', renderInventory);
+    input.addEventListener('keydown', e => { if(e.key === 'Enter') saveCostEdit(row); });
+    box.querySelector('[data-save-cost]').addEventListener('click', () => saveCostEdit(row));
+  }
+  async function saveCostEdit(row){
+    const product = allProducts.find(p => p._row === row);
+    const input = $('costEditInput-' + row);
+    const err = $('costEditErr-' + row);
+    if(!product || !input || !err) return;
+    const raw = input.value.trim();
+    const newCost = Number(raw);
+    if(raw === '' || isNaN(newCost) || newCost < 0){ err.textContent = 'Enter a valid cost (0 or more).'; return; }
+    if(Math.abs(newCost - (Number(product.cost) || 0)) < 0.005){ renderInventory(); return; }
+    const saveBtn = document.querySelector('[data-save-cost="' + row + '"]');
+    saveBtn.disabled = true; saveBtn.textContent = 'Saving...';
+    try{
+      const res = await fetch(API_URL, {
+        method: 'POST', redirect: 'follow',
+        body: JSON.stringify({ action: 'setProductCost', row: row, sku: product.sku || '', name: product.name, cost: Math.round(newCost * 100) / 100 })
+      });
+      const data = await res.json();
+      if(data && data.error){
+        err.textContent = 'Error: ' + data.error;
+        saveBtn.disabled = false; saveBtn.textContent = 'Save';
+        return;
+      }
+      await fetchProducts(true);
+      renderInventory();
+      repatchItemsHolders();
+    } catch(e){
+      console.error('setProductCost error:', e);
       err.textContent = 'Something went wrong, please try again.';
       saveBtn.disabled = false; saveBtn.textContent = 'Save';
     }
@@ -8009,7 +8065,11 @@ ${invoiceFootHtml('')}`;
     // Summary uses the balances WITHOUT profit draws, so a draw that only clears
     // a person's debt never moves the Main budget.
     const sb = profitInfo.base;
-    const internalNet = Math.abs(sb.Bedir||0) + Math.abs(sb.Hazem||0) + Math.abs(sb.UVA||0);
+    // Internal balance as the three cards show it (after Profit offsets), with the same sign as "Owed to us":
+    // + = the partners owe the company, − = the company owes the partners. Debts cleared by Profit draws get their own line below,
+    // so the lines add up to exactly what the Main budget uses (the balances WITHOUT profit draws).
+    const internalNet = -['Bedir','Hazem','UVA'].reduce((s,p)=> s + (Number(expenseBalances[p]) || 0), 0);
+    const profitOffsetTotal = ['Bedir','Hazem','UVA'].reduce((s,p)=> s + (Number(profitInfo.offset[p]) || 0), 0);
     const internalOwedToCompany = ['Bedir','Hazem','UVA'].reduce((s,p)=> s + Math.max(0, -(sb[p]||0)), 0);
     const internalOwedByCompany = ['Bedir','Hazem','UVA'].reduce((s,p)=> s + Math.max(0, (sb[p]||0)), 0);
     const owedToUs = debtTotals.owedToUs || 0;
@@ -8224,6 +8284,7 @@ ${invoiceFootHtml('')}`;
       row('Since', fmtShortDate(periodStart) + (lastZakatDate ? ' (last payment)' : ' (3 months)')),
       row('Inventory value', fmtEGP(inventoryValue)),
       row('— Internal balance', fmtEGP(internalNet)),
+      (profitOffsetTotal > 0 ? row('— Debt cleared by profit draws', fmtEGP(profitOffsetTotal)) : ''),
       row('— Owed to us', fmtEGP(owedToUs)),
       row('— We owe', fmtEGP(-weOwe)),
       row('— Profit taken', fmtEGP(-profitTaken)),
