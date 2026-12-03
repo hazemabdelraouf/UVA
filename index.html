@@ -8360,10 +8360,13 @@ ${invoiceFootHtml('')}`;
         }
         sendExpensesWebhook('expense_added', Object.assign({ row: data && data.row }, paramsObj));
         hideZakatPayModal();
-        // تنضيف شيت Items: يمسح صفوف الأوردرات Delivered بس ويسيب الباقى
+        // تنضيف شيت Items: يمسح صفوف الأوردرات Delivered بس (اللي عدّى على تسليمها 14 يوم أو أكتر) ويسيب الباقى
         let pruneFailed = '';
         try{
-          const pr = await fetch(API_URL, { method:'POST', redirect:'follow', body: JSON.stringify({ action:'pruneOrderItems' }) });
+          // Orders delivered less than 14 days ago keep their rows: they can still be returned or exchanged (Return / Exchange need the item rows).
+          const keepSerials = allOrders.filter(o => normStatus(o.shipping_status) === 'delivered' && (Date.now() - new Date(o.Updated).getTime()) < 14 * 86400000)
+            .map(o => String(o['Order Serial']));
+          const pr = await fetch(API_URL, { method:'POST', redirect:'follow', body: JSON.stringify({ action:'pruneOrderItems', keepDays: 14, keepSerials }) });
           const pd = await pr.json();
           if(pd && pd.error) pruneFailed = pd.error;
         }catch(err){ console.error('pruneOrderItems error:', err); pruneFailed = 'network error'; }
@@ -9030,7 +9033,10 @@ ${invoiceFootHtml('')}`;
     const v = { cod: $('pmCod').checked, card: $('pmCard').checked, wallet: $('pmWallet').checked }, m = $('pmMsg');
     if (!v.cod && !v.card && !v.wallet) { m.className = 'sz-msg err'; m.textContent = 'Keep at least one payment method on'; return; }
     const r = await window.sb.from('store_settings').upsert({ key: 'payments', value: v }, { onConflict: 'key' });
-    m.className = r.error ? 'sz-msg err' : 'sz-msg ok'; m.textContent = r.error ? r.error.message : 'Saved';
+    m.className = r.error ? 'sz-msg err' : 'sz-msg ok';
+    if(r.error){ m.textContent = r.error.message; return; }
+    if(typeof window.uvaQueuePublish === 'function'){ window.uvaQueuePublish(); m.textContent = 'Saved — the payment texts on the website update in a moment.'; }
+    else m.textContent = 'Saved. Open the Store admin tab once so the website texts can be published.';
   });
   $('pmClose').addEventListener('click', () => $('payMethodsModal').classList.remove('active'));
   $('shipZonesModal').addEventListener('click', (e) => { if(e.target === $('shipZonesModal')) $('shipZonesModal').classList.remove('active'); });
@@ -9204,6 +9210,7 @@ ${invoiceFootHtml('')}`;
     // Prices, stock display, discounts and vouchers are live and need no rebuild.
     let pubTimer = null;
     function setPub(state, text) { st.pubState = state; st.pubText = text; const el = $('saPub'); if (el) { el.textContent = text; el.className = 'sa-chip ' + state; } }
+    window.uvaQueuePublish = () => queuePublish();      // lets other parts of the dashboard (Payment methods) start a publish
     function queuePublish() { accessToken().then(tk => { st.tk = tk; }); clearTimeout(pubTimer); setPub('wait', 'Changes go live in a moment…'); pubTimer = setTimeout(firePublish, 20000); }
     async function firePublish() {
       clearTimeout(pubTimer); pubTimer = null;
