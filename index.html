@@ -2846,7 +2846,9 @@ try{
       logOrderAction(serial, 'Return requested', `${location} — pickup ${val}`);
       if(!allOrderItems.length){ try{ await fetchOrderItems(); }catch(e){} }
       const order = allOrders.find(o => String(o['Order Serial']) === String(serial)) || {};
-      const rows = orderRowsFor(serial);
+      const rows = orderRowsFor(serial);                   // read BEFORE the rows are wiped: they go into the webhook
+      // Like Cancel order: wipe this order's rows from the Items table and put their quantities back into the products' stock (by SKU).
+      await clearOrderItemsSheet(serial);
       const sentReturn = await sendMakeWebhook(btn, Object.assign({}, order, pickupFieldsFor(pickupDate, location), {
         'event': 'return',
         'order serial': serial,
