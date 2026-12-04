@@ -334,6 +334,14 @@
     font-size:10.5px;font-weight:700;color:#fff;background:var(--rust);
     padding:2px 7px;border-radius:20px;vertical-align:middle;white-space:nowrap;
   }
+  /* Order that already had a Return (amber) or an Exchange (violet): dashed card + side bar + chip. Different from the solid red "customer has a Returned order" card. */
+  .order-card.as-return{border-style:dashed;border-color:#f59e0b;box-shadow:inset 5px 0 0 #f59e0b, var(--shadow-sm);}
+  .order-card.as-return:not(.returned-customer){background:#fffbeb;}
+  .order-card.as-exchange{border-style:dashed;border-color:#7c3aed;box-shadow:inset 5px 0 0 #7c3aed, var(--shadow-sm);}
+  .order-card.as-exchange:not(.returned-customer){background:#f5f3ff;}
+  .as-chip{display:inline-flex;align-items:center;gap:3px;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:10.5px;font-weight:800;letter-spacing:0;padding:2px 8px;border-radius:99px;margin-left:8px;vertical-align:middle;cursor:help;white-space:nowrap;}
+  .as-chip.return{background:#fef3c7;color:#b45309;}
+  .as-chip.exchange{background:#ede9fe;color:#6d28d9;}
   /* Inventory item with stock below zero -> red */
   .stock-edit{display:flex;gap:8px;align-items:center;margin-top:9px;flex-wrap:wrap;}
   .stock-edit input{width:90px;padding:7px 9px;border-radius:8px;border:1px solid var(--border,#d4d4d8);font-size:14px;font-family:inherit;}
@@ -2839,7 +2847,7 @@ try{
       if(!allOrderItems.length){ try{ await fetchOrderItems(); }catch(e){} }
       const order = allOrders.find(o => String(o['Order Serial']) === String(serial)) || {};
       const rows = orderRowsFor(serial);
-      await sendMakeWebhook(btn, Object.assign({}, order, pickupFieldsFor(pickupDate, location), {
+      const sentReturn = await sendMakeWebhook(btn, Object.assign({}, order, pickupFieldsFor(pickupDate, location), {
         'event': 'return',
         'order serial': serial,
         'order ID': order['order ID'] || serial,
@@ -2847,6 +2855,7 @@ try{
         return_pieces: rows.reduce((s, r) => s + r.quantity, 0),
         return_weight: Math.round(rows.reduce((s, r) => s + r.weight * r.quantity, 0) * 1000) / 1000
       }), 'Return sent');
+      if(sentReturn) markAfterSales(serial, 'return', { location: location, pickup: val });
       return;
     }
     const isReplace = btn.classList.contains('replace-mode');
@@ -3042,7 +3051,7 @@ try{
         amount_to_collect: c.collect, refund_to_customer: c.refund,
         return_pieces: c.retPieces, return_weight: c.retWeight, new_pieces: c.newPieces, new_weight: c.newWeight
       });
-      await sendMakeWebhook(btn, payload, 'Exchange sent');
+      if(await sendMakeWebhook(btn, payload, 'Exchange sent')) markAfterSales(serial, 'exchange', { location: loc, pickup: val, collect: c.collect, refund: c.refund, returned: exText(retRows), received: exText(newRows) });
     } finally { $('exConfirmBtn').disabled = false; }
   });
 
@@ -4106,7 +4115,7 @@ try{
 
 
     async function sendMakeWebhook(btn, payload, successDefaultMsg, webhookUrl){
-    if(btn.classList.contains('sending')) return; // already in flight / still showing its result
+    if(btn.classList.contains('sending')) return false; // already in flight / still showing its result
     const busyTok = busyStart(btn);
     const origText = btn.innerHTML;
     btn.classList.add('sending');
@@ -4154,6 +4163,7 @@ try{
         btn.innerHTML = origText;
         busyEnd(busyTok);
       }, 3500);
+      return true;
     } catch (err) {
       console.error('Make Webhook error:', err);
       btn.classList.remove('sending');
@@ -4165,6 +4175,7 @@ try{
         btn.innerHTML = origText;
         busyEnd(busyTok);
       }, 3500);
+      return false;
     }
   }
 
@@ -4460,6 +4471,7 @@ try{
         // Re-read the products sheet on every refresh so the Balance column is
         // always live (stock changes whenever orders are created/edited), then
         // re-color the Items rows. Not awaited: the list shouldn't wait on it.
+        loadAfterSales().then(changed => { if(changed) applyFilters(); });
         if(lastFetchHadProducts){ try{ repatchItemsHolders(); }catch(e){} }
         else fetchProducts(true).then(()=>{ repatchItemsHolders(); });
         // Light the dot up green for a moment so a finished update is
@@ -5008,6 +5020,41 @@ try{
     if(!last) return '';
     return `<div class="mail-warning">✉️ Mail already sent — <b>${escapeHtml(last.detail || '')}</b> · ${escapeHtml(fmtLogTime(last.time))} — check before sending again</div>`;
   }
+  // ===== Return / Exchange marks: an order that already had one looks different on the list (table order_after_sales, sql/19) =====
+  const AS_KEY = 'after_sales_v1';
+  let afterSales = (function(){ try{ return JSON.parse(localStorage.getItem(AS_KEY) || '{}') || {}; }catch(e){ return {}; } })();
+  let afterSalesOk = true;
+  async function loadAfterSales(){                     // true = something changed (the list is redrawn)
+    if(!afterSalesOk || !window.sb) return false;
+    try{
+      const r = await window.sb.from('order_after_sales').select('order_serial,kind,detail,created_at');
+      if(r.error){ afterSalesOk = false; console.warn('order_after_sales is not available (run sql/19):', r.error.message); return false; }
+      const next = {};
+      (r.data || []).forEach(x => { next[String(x.order_serial)] = { kind: x.kind, detail: x.detail || {}, at: x.created_at }; });
+      const changed = JSON.stringify(next) !== JSON.stringify(afterSales);
+      afterSales = next; try{ localStorage.setItem(AS_KEY, JSON.stringify(next)); }catch(e){}
+      return changed;
+    }catch(e){ return false; }
+  }
+  async function markAfterSales(serial, kind, detail){
+    const key = String(serial);
+    afterSales[key] = { kind: kind, detail: detail || {}, at: new Date().toISOString() };
+    try{ localStorage.setItem(AS_KEY, JSON.stringify(afterSales)); }catch(e){}
+    setTimeout(applyFilters, 3700);                    // after the button's "✓ sent" message is gone
+    try{
+      const r = await window.sb.from('order_after_sales').upsert({ order_serial: key, kind: kind, detail: detail || {} }, { onConflict: 'order_serial' });
+      if(r.error) alert('The ' + kind + ' was sent, but its mark on the order card could not be saved:\n' + r.error.message + '\n\nRun sql/19_order_after_sales.sql once in Supabase.');
+    }catch(e){ console.error('markAfterSales error:', e); }
+  }
+  function afterSalesChip(serial){
+    const a = afterSales[String(serial)]; if(!a) return '';
+    const d = a.detail || {}, when = a.at ? new Date(a.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+    const tip = a.kind === 'return'
+      ? 'Return requested' + (when ? ' on ' + when : '') + (d.location ? ' — to ' + d.location : '') + (d.pickup ? ', pickup ' + d.pickup : '')
+      : 'Exchange requested' + (when ? ' on ' + when : '') + (d.collect ? ' — collect ' + d.collect + ' EGP' : '') + (d.refund ? ' — refund ' + d.refund + ' EGP' : '') + (d.received ? ' — new: ' + d.received : '');
+    return `<span class="as-chip ${a.kind}" title="${escapeAttr(tip)}">${a.kind === 'return' ? '↩️ Return' : '🔄 Exchange'}</span>`;
+  }
+
   function logOrderAction(serial, action, detail){
     if(!serial) return;
     try{
@@ -5267,17 +5314,17 @@ try{
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
           Send mail
         </button>`;
-    } else if (isDelivered) {
+    } else if (isDelivered && !afterSales[String(serial)]) {      // already returned / exchanged: no second Return / Exchange
       actionBtnHtml = `
         <button class="card-btn return-btn" data-return data-serial="${escapeAttr(serial)}">↩️ Return</button>
         <button class="card-btn exchange-btn" data-exchange data-serial="${escapeAttr(serial)}">🔄 Exchange</button>`;
     }
 
     return `
-    <div class="order-card${hasReturn ? ' returned-customer' : ''}" id="order-${escapeAttr(serial)}" data-row="${o._row}">
+    <div class="order-card${hasReturn ? ' returned-customer' : ''}${afterSales[String(serial)] ? ' as-' + afterSales[String(serial)].kind : ''}" id="order-${escapeAttr(serial)}" data-row="${o._row}">
       <div class="order-top">
         <div>
-          <div class="order-id display">${escapeHtml(pkLabel(o))}</div>
+          <div class="order-id display">${escapeHtml(pkLabel(o))}${afterSalesChip(serial)}</div>
           <div class="order-name"><span class="cust-link" data-cust="${escapeAttr(serial)}">${escapeHtml(o['Customer Name']||'No name')}</span>${deliveredCountBadge(o)}${hasReturn ? ' <span class="returned-flag">↩️ Has returned order</span>' : ''}</div>
           <div class="order-sub">
             <span>${escapeHtml(o.Phone||'')}</span>
