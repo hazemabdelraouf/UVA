@@ -15,8 +15,6 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Orders">
 
-<!-- OneSignal Web Push -->
-<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
@@ -207,58 +205,8 @@
   #newOrderBtn:active{transform:scale(.92);box-shadow:0 2px 6px rgba(22,163,74,.35);}
   .icon-btn.on{border-color:var(--gold);color:var(--gold);}
   .icon-btn.spinning svg{animation:spin 0.8s linear infinite;}
-  .notif-badge-count{
-    position:absolute;top:-4px;right:-4px;
-    background:var(--gold);color:#fff;
-    font-size:10px;font-weight:700;
-    width:16px;height:16px;border-radius:50%;
-    display:none;align-items:center;justify-content:center;
-    box-shadow:0 1px 3px rgba(0,0,0,0.2);
-  }
 
   /* ===== Notifications Drawer ===== */
-  .notif-drawer-overlay{
-    position:fixed;top:0;left:0;right:0;bottom:0;
-    background:rgba(15,23,42,0.4);backdrop-filter:blur(3px);
-    z-index:100;display:none;
-  }
-  .notif-drawer-overlay.open{display:block;}
-  .notif-drawer{
-    position:fixed;top:0;right:0;bottom:0;
-    width:100%;max-width:340px;
-    background:var(--panel);
-    z-index:101;box-shadow:-6px 0 25px rgba(0,0,0,0.1);
-    display:flex;flex-direction:column;
-    transform:translateX(100%);
-    transition:transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .notif-drawer.open{transform:translateX(0);}
-  .notif-header{
-    padding:calc(16px + env(safe-area-inset-top)) 16px 14px;
-    border-bottom:1px solid var(--line);
-    display:flex;justify-content:space-between;align-items:center;
-  }
-  .notif-title{font-family:'Cairo';font-weight:800;font-size:16px;color:var(--cream);}
-  .notif-clear-btn{
-    background:transparent;border:none;color:var(--cream-dim);
-    font-size:12.5px;cursor:pointer;font-family:inherit;font-weight:600;
-  }
-  .notif-clear-btn:hover{color:var(--rust);}
-  .notif-list{
-    flex:1;overflow-y:auto;padding:12px 14px;
-    display:flex;flex-direction:column;gap:8px;
-  }
-  .notif-item{
-    background:var(--panel-2);border:1px solid var(--line);
-    border-radius:12px;padding:12px;cursor:pointer;
-    transition:background 0.15s ease, border-color 0.15s ease;
-  }
-  .notif-item:hover{background:#e2e8f0;border-color:var(--gold);}
-  .notif-item-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
-  .notif-item-title{font-weight:700;font-size:13px;color:var(--cream);}
-  .notif-item-time{font-size:11px;color:var(--cream-dim);}
-  .notif-item-body{font-size:12px;color:var(--cream-dim);line-height:1.5;}
-  .notif-empty{text-align:center;color:var(--cream-dim);font-size:13px;margin:auto;}
 
   /* ===== stat cards ===== */
   .stat-scroll{
@@ -1051,15 +999,6 @@
     <button class="btn ghost" id="signOutBtn">Sign out</button>
   </div>
 
-  <details class="login-extra">
-    <summary>🔔 Notifications settings</summary>
-    <div class="inner">
-      <input type="text" id="oneSignalInput" placeholder="OneSignal App ID (optional, for push alerts)">
-      <button class="btn" id="subscribeBtn" style="margin-top:14px;">🔔 Enable notifications</button>
-      <button class="btn ghost" id="checkPushBtn" style="margin-top:10px;">Check notification status</button>
-      <div id="pushDebug" style="font-size:11.5px;color:var(--cream-dim);margin-top:10px;text-align:left;line-height:1.8;"></div>
-    </div>
-  </details>
   <div id="buildStamp" style="font-size:11px;color:var(--cream-dim);opacity:.7;margin-top:6px;">Build 2026-10-19 · customer order badge v2</div>
 </div>
 
@@ -1080,10 +1019,6 @@
         <div style="display:flex;gap:8px;">
         <div class="icon-btn" id="newOrderBtn" title="New order">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
-        </div>
-        <div class="icon-btn" id="bellBtn" title="Today's Notifications">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-          <span class="notif-badge-count" id="notifBadge">0</span>
         </div>
         <div class="icon-btn" id="refreshBtn" title="Refresh">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>
@@ -1203,16 +1138,6 @@
 
   <div id="inventoryList"></div>
   <div class="exp-empty" id="inventoryEmpty" style="display:none;">No stock recorded yet.</div>
-</div>
-
-<!-- ============ NOTIFICATIONS DRAWER ============ -->
-<div class="notif-drawer-overlay" id="notifOverlay"></div>
-<div class="notif-drawer" id="notifDrawer">
-  <div class="notif-header">
-    <div class="notif-title">Today's Notifications</div>
-    <button class="notif-clear-btn" id="clearNotifsBtn">Clear</button>
-  </div>
-  <div class="notif-list" id="notifList"></div>
 </div>
 
 <!-- ============ MODAL (For AWB Pickup Location) ============ -->
@@ -2293,23 +2218,6 @@ try{
   function saveStorageUrl(url){
     try{ localStorage.setItem('apps_script_url', url); }catch(e){}
   }
-  function loadOneSignalId(){
-    try{ return localStorage.getItem('onesignal_app_id') || ''; }catch(e){ return ''; }
-  }
-  function saveOneSignalId(id){
-    try{ localStorage.setItem('onesignal_app_id', id); }catch(e){}
-  }
-  // A real OneSignal App ID is always a UUID: 8-4-4-4-12 hex characters,
-  // e.g. "12345678-abcd-1234-abcd-1234567890ab" (find it under OneSignal
-  // dashboard -> Settings -> Keys & IDs -> "OneSignal App ID"). Pasting the
-  // Google Apps Script deployment ID/URL here by mistake (it starts with
-  // "AKfycb...") is a common mix-up and silently breaks push notifications —
-  // OneSignal.init() fails quietly, no service worker ever registers, and
-  // the subscribe button just times out with no clear error.
-  function isValidOneSignalAppId(id){
-    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id||'').trim());
-  }
-
   // ===== Cached orders (stale-while-revalidate) =====
   // Google Apps Script web apps are notoriously slow to "cold start" — the
   // first request after a period of idle can take several seconds just for
@@ -2385,88 +2293,6 @@ try{
     try{ localStorage.setItem(ORDERS_CACHE_KEY, JSON.stringify({ orders, savedAt: Date.now() })); }catch(e){}
   }
 
-  // ===== Notification History Management (Filtered for Today) =====
-  function getNotificationsKey(){
-    const today = new Date().toISOString().slice(0, 10);
-    return 'notifs_' + today;
-  }
-
-  function loadTodayNotifications(){
-    try{
-      const key = getNotificationsKey();
-      return JSON.parse(localStorage.getItem(key) || '[]');
-    }catch(e){ return []; }
-  }
-
-  function saveTodayNotification(notif){
-    try{
-      const key = getNotificationsKey();
-      const list = loadTodayNotifications();
-      list.unshift(notif);
-      localStorage.setItem(key, JSON.stringify(list));
-      renderNotificationList();
-    }catch(e){}
-  }
-
-  function clearTodayNotifications(){
-    try{
-      localStorage.removeItem(getNotificationsKey());
-      renderNotificationList();
-    }catch(e){}
-  }
-
-  function renderNotificationList(){
-    const list = loadTodayNotifications();
-    const countEl = $('notifBadge');
-    if(list.length > 0){
-      countEl.style.display = 'flex';
-      countEl.textContent = list.length > 99 ? '99+' : list.length;
-    } else {
-      countEl.style.display = 'none';
-    }
-
-    const container = $('notifList');
-    if(list.length === 0){
-      container.innerHTML = '<div class="notif-empty">No notifications received today</div>';
-      return;
-    }
-
-    container.innerHTML = list.map(item => `
-      <div class="notif-item" data-notif-target="${escapeAttr(item.target || '')}">
-        <div class="notif-item-top">
-          <span class="notif-item-title">${escapeHtml(item.title || 'Notification')}</span>
-          <span class="notif-item-time">${escapeHtml(item.time || '')}</span>
-        </div>
-        <div class="notif-item-body">${escapeHtml(item.body || '')}</div>
-      </div>
-    `).join('');
-
-    container.querySelectorAll('[data-notif-target]').forEach(el => {
-      el.addEventListener('click', ()=>{
-        const target = el.getAttribute('data-notif-target');
-        closeNotifDrawer();
-        if(target){
-          window.location.hash = target;
-          checkAndOpenTargetOrder();
-        }
-      });
-    });
-  }
-
-  function openNotifDrawer(){
-    $('notifOverlay').classList.add('open');
-    $('notifDrawer').classList.add('open');
-  }
-
-  function closeNotifDrawer(){
-    $('notifOverlay').classList.remove('open');
-    $('notifDrawer').classList.remove('open');
-  }
-
-  $('bellBtn').addEventListener('click', openNotifDrawer);
-  $('notifOverlay').addEventListener('click', closeNotifDrawer);
-  $('clearNotifsBtn').addEventListener('click', clearTodayNotifications);
-
   function checkAndOpenTargetOrder(){
     const hash = window.location.hash.replace(/^#/, '').trim();
     const params = new URLSearchParams(window.location.search);
@@ -2506,226 +2332,6 @@ try{
       }
     }
   }
-
-  window.OneSignalDeferred = window.OneSignalDeferred || [];
-  let oneSignalInitialized = false;
-  let oneSignalInitializedAppId = null;
-  function initOneSignal(appId){
-    if(!appId || oneSignalInitialized) return;
-    oneSignalInitialized = true;
-    oneSignalInitializedAppId = appId;
-    
-    const scope = location.pathname.replace(/[^/]*$/, '');
-    window.OneSignalDeferred.push(async function(OneSignal){
-      try{
-        await OneSignal.init({
-          appId: appId,
-          allowLocalhostAsSecureOrigin: true,
-          serviceWorkerParam: { scope: scope },
-          serviceWorkerPath: scope.replace(/^\//,'') + 'OneSignalSDKWorker.js'
-        });
-
-        OneSignal.Notifications.addEventListener('foregroundWillDisplay', (event) => {
-          const notif = event.notification;
-          const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-          let target = '';
-          if(notif.launchURL){
-            const urlObj = new URL(notif.launchURL, window.location.href);
-            target = urlObj.hash.replace(/^#/, '');
-          }
-          saveTodayNotification({
-            title: notif.title || 'Notification',
-            body: notif.body || '',
-            time: timeStr,
-            target: target
-          });
-          playNotificationSound();
-        });
-
-        OneSignal.Notifications.addEventListener('click', (event) => {
-          try {
-            const notif = event.notification;
-            const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            let target = '';
-            if(notif.launchURL){
-              const urlObj = new URL(notif.launchURL, window.location.href);
-              if(urlObj.hash){
-                window.location.hash = urlObj.hash;
-                target = urlObj.hash.replace(/^#/, '');
-              }
-            }
-            saveTodayNotification({
-              title: notif.title || 'Notification',
-              body: notif.body || '',
-              time: timeStr,
-              target: target
-            });
-            checkAndOpenTargetOrder();
-          } catch(e) {}
-        });
-      }catch(err){
-        $('pushDebug').textContent = 'Init error: ' + err;
-      }
-    });
-  }
-
-  async function checkPushStatus(){
-    const lines = [];
-    lines.push('Notification permission (browser): ' + (typeof Notification !== 'undefined' ? Notification.permission : 'Notification API unsupported'));
-    lines.push('Running as installed app (standalone): ' + (window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches ? 'yes' : 'no'));
-    try{
-      if('serviceWorker' in navigator){
-        const regs = await navigator.serviceWorker.getRegistrations();
-        lines.push('Service workers registered: ' + regs.length);
-        regs.forEach(r=> lines.push('  scope: ' + r.scope + (r.active ? ' (active)' : ' (not active)')));
-      } else {
-        lines.push('Service workers: unsupported in this browser');
-      }
-    }catch(err){ lines.push('Service worker check failed: ' + err); }
-    const osId = loadOneSignalId();
-    lines.push('Saved OneSignal App ID: ' + (osId || '(none saved yet)'));
-    if(osId && window.OneSignal){
-      try{
-        lines.push('OneSignal subscribed: ' + window.OneSignal.User.PushSubscription.optedIn);
-        lines.push('OneSignal subscription id: ' + (window.OneSignal.User.PushSubscription.id || '(none)'));
-      }catch(err){ lines.push('OneSignal state check failed: ' + err); }
-    } else {
-      lines.push('OneSignal SDK: not loaded/initialized yet (if this stays true after tapping "Enable notifications", cdn.onesignal.com is likely blocked by an ad/privacy blocker or your network)');
-    }
-    $('pushDebug').innerHTML = lines.map(escapeHtml).join('<br>');
-    updateSubscribeBtnLabel();
-  }
-  $('checkPushBtn').addEventListener('click', checkPushStatus);
-
-  // ===== Manual "Enable notifications" button =====
-  // OneSignal's own auto-prompt (the little bell/slide-down) is configured from
-  // the OneSignal dashboard and browsers throttle/hide it after it's been shown
-  // or dismissed once — that's usually why it "disappears". This button asks
-  // for permission directly, on a real tap, which browsers always allow.
-  function updateSubscribeBtnLabel(){
-    const btn = $('subscribeBtn');
-    if(!btn) return;
-    try{
-      if(typeof Notification === 'undefined'){
-        btn.textContent = '🔔 Not supported in this browser';
-        btn.disabled = true;
-        return;
-      }
-      btn.disabled = false;
-      const perm = Notification.permission;
-      if(perm === 'granted'){
-        btn.textContent = '🔔 Notifications enabled';
-      } else if(perm === 'denied'){
-        btn.textContent = '🔔 Blocked — tap for help';
-      } else {
-        btn.textContent = '🔔 Enable notifications';
-      }
-    }catch(e){}
-  }
-
-  $('subscribeBtn').addEventListener('click', async ()=>{
-    if(typeof Notification === 'undefined'){
-      alert('This browser does not support push notifications.');
-      return;
-    }
-    if(Notification.permission === 'denied'){
-      alert(
-        'Notifications are blocked for this site in your browser.\n\n' +
-        'To fix it:\n' +
-        '1) Tap the lock/info icon next to the address bar\n' +
-        '2) Find "Notifications" and set it to "Allow"\n' +
-        '3) Reload this page and tap this button again\n\n' +
-        'On iPhone: you must first tap Share -> "Add to Home Screen" and open the app from that home screen icon (iOS 16.4+) before notifications can work at all.'
-      );
-      return;
-    }
-    // Prefer whatever is currently typed in the field (so a corrected ID is
-    // picked up immediately) and fall back to the saved one.
-    const typedId = $('oneSignalInput').value.trim();
-    const osId = typedId || loadOneSignalId();
-    if(!osId){
-      alert('Paste your OneSignal App ID in the field above first, then tap this button again.');
-      $('oneSignalInput').focus();
-      return;
-    }
-    if(!isValidOneSignalAppId(osId)){
-      alert(
-        'That doesn\'t look like a valid OneSignal App ID.\n\n' +
-        'A real OneSignal App ID is a UUID like:\n' +
-        '12345678-abcd-1234-abcd-1234567890ab\n\n' +
-        'You can find it in the OneSignal dashboard under Settings -> Keys & IDs -> "OneSignal App ID".\n\n' +
-        '(A common mistake is pasting the Google Apps Script URL/ID here instead — that one starts with "AKfycb...".)'
-      );
-      $('oneSignalInput').focus();
-      return;
-    }
-    if(loadOneSignalId() !== osId) saveOneSignalId(osId);
-
-    // OneSignal's SDK only supports being initialized once per page load.
-    // If a bad ID was already used to init it (e.g. the person just fixed a
-    // typo/mixup), calling initOneSignal() again silently does nothing —
-    // the only reliable fix is a reload so the corrected ID is used from
-    // the start.
-    if(oneSignalInitialized && oneSignalInitializedAppId && oneSignalInitializedAppId !== osId){
-      alert('OneSignal App ID updated ✓\n\nSince notifications already tried to start with the old ID on this page load, please reload the page once, then tap "Enable notifications" again.');
-      $('subscribeBtn').disabled = false;
-      $('subscribeBtn').textContent = '🔔 Enable notifications';
-      return;
-    }
-
-    const btn = $('subscribeBtn');
-    btn.disabled = true;
-    btn.textContent = 'Requesting...';
-
-    // Ask the browser directly FIRST. This shows the native permission popup
-    // immediately and never depends on the OneSignal script having finished
-    // loading — which is exactly what leaves the button stuck on "Requesting..."
-    // with no popup and no error when cdn.onesignal.com is blocked (ad blockers,
-    // some mobile networks/DNS filters, etc).
-    let permResult;
-    try{
-      permResult = await Notification.requestPermission();
-    }catch(err){
-      console.error('Notification.requestPermission error:', err);
-      permResult = Notification.permission;
-    }
-
-    if(permResult !== 'granted'){
-      updateSubscribeBtnLabel();
-      if(permResult === 'denied'){
-        alert('Notification permission was not granted. You can allow it later from your browser/site settings and try again.');
-      }
-      return;
-    }
-
-    // Browser-level permission is granted. Now get OneSignal to register the
-    // actual push subscription — but never let this hang forever if the SDK
-    // script is blocked or slow to respond.
-    initOneSignal(osId);
-    let settled = false;
-    const timeoutId = setTimeout(()=>{
-      if(settled) return;
-      settled = true;
-      updateSubscribeBtnLabel();
-      alert(
-        'Browser permission is granted ✓ but the OneSignal service did not respond in time.\n\n' +
-        'This usually means cdn.onesignal.com is blocked (an ad blocker, a browser privacy setting, or your network). ' +
-        'Try disabling any ad/privacy blocker for this site and reload, or switch network, then tap "Check notification status" to confirm.'
-      );
-    }, 8000);
-
-    window.OneSignalDeferred.push(async function(OneSignal){
-      if(settled) return;
-      try{
-        await OneSignal.Notifications.requestPermission();
-      }catch(err){
-        console.error('OneSignal requestPermission error:', err);
-      }
-      settled = true;
-      clearTimeout(timeoutId);
-      updateSubscribeBtnLabel();
-    });
-  });
 
   // ---- Stale-page protection: ask the server for the order's CURRENT status right before a pickup action,
   // so a page that was not refreshed can not create a second pickup (or cancel one that is already gone). ----
@@ -4181,92 +3787,20 @@ try{
     }
   }
 
-  // ===== Read notifications logged directly by the service worker's 'push' =====
-  // handler (stored in IndexedDB the instant they arrive). This is reliable
-  // even if the OS has already dismissed/cleared the visible notification —
-  // unlike reading from the notification tray, which many devices clear
-  // automatically as soon as the app/tab is opened.
-  function idbReadAndClearPendingNotifs(){
-    return new Promise((resolve)=>{
-      try{
-        const req = indexedDB.open('pending-notifs-db', 1);
-        req.onupgradeneeded = ()=>{ req.result.createObjectStore('queue', { autoIncrement: true }); };
-        req.onsuccess = ()=>{
-          try{
-            const db = req.result;
-            const tx = db.transaction('queue', 'readwrite');
-            const store = tx.objectStore('queue');
-            const getAllReq = store.getAll();
-            getAllReq.onsuccess = ()=>{
-              const items = getAllReq.result || [];
-              store.clear();
-              resolve(items);
-            };
-            getAllReq.onerror = ()=> resolve([]);
-          }catch(e){ resolve([]); }
-        };
-        req.onerror = ()=> resolve([]);
-      }catch(e){ resolve([]); }
-    });
-  }
-
-  async function reconcileDisplayedNotifications(){
-    try{
-      const items = await idbReadAndClearPendingNotifs();
-      items
-        .sort((a,b)=> (a.time||0) - (b.time||0))
-        .forEach(n=>{
-          let target = '';
-          try{
-            if(n.launchURL) target = new URL(n.launchURL, window.location.href).hash.replace(/^#/, '');
-          }catch(e){}
-          saveTodayNotification({
-            title: n.title || 'Notification',
-            body: n.body || '',
-            time: new Date(n.time || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            target: target
-          });
-        });
-    }catch(e){ console.error('reconcileDisplayedNotifications error:', e); }
-  }
-  document.addEventListener('visibilitychange', ()=>{
-    if(document.visibilityState === 'visible'){
-      reconcileDisplayedNotifications();
-      // Sheet data is no longer re-fetched here — only on app open and after
-      // an action (mark as paid, create AWB, etc). Coming back to the tab no
-      // longer triggers a reload.
-    }
-  });
-  // Safety-net poll while the tab is open and visible, in case a push arrives
-  // but foregroundWillDisplay doesn't fire for some reason.
-  setInterval(()=>{
-    if(document.visibilityState === 'visible') reconcileDisplayedNotifications();
-  }, 20000);
-
-  // ===== Custom in-app notification sound =====
-  // Plays a soft chime when a push arrives while this tab is open/foreground.
-  // (Browsers don't allow custom sounds for the OS-level push notification
-  // itself when the site is fully closed — this is the in-app equivalent.)
-  let notifAudio = null;
-  function playNotificationSound(){
-    try{
-      if(!notifAudio) notifAudio = new Audio('notification.mp3');
-      notifAudio.currentTime = 0;
-      notifAudio.play().catch(()=>{ /* blocked until user interacts with the page at least once — harmless */ });
-    }catch(e){}
-  }
-
   async function init(){
     let saved = '';
     try{ const sd = await window.sb.auth.getSession(); if(sd && sd.data && sd.data.session) saved = SB_API_URL; }catch(e){}
-    const osId = loadOneSignalId();
-    renderNotificationList();
-    reconcileDisplayedNotifications();
-    updateSubscribeBtnLabel();
-    if(osId){
-      $('oneSignalInput').value = osId;
-      initOneSignal(osId);
-    }
+    // OneSignal was removed: clean what it left on this device (its service worker, saved App ID, local notification list).
+    (function removeOneSignalLeftovers(){
+      try{
+        if('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => {
+          const u = (r.active && r.active.scriptURL) || (r.waiting && r.waiting.scriptURL) || (r.installing && r.installing.scriptURL) || '';
+          if(/onesignal/i.test(u) || /onesignal/i.test(r.scope)) r.unregister();
+        })).catch(()=>{});
+        Object.keys(localStorage).forEach(k => { if(k === 'onesignal_app_id' || /^notifs_/.test(k)) localStorage.removeItem(k); });
+        if(window.indexedDB){ indexedDB.deleteDatabase('pending-notifs-db'); indexedDB.deleteDatabase('ONE_SIGNAL_SDK_DB'); }
+      }catch(e){}
+    })();
     if(saved){
       $('urlInput').value = saved;
       API_URL = saved;
@@ -4351,19 +3885,6 @@ try{
       const ok = await fetchOrders();
       if(ok){
         saveStorageUrl(url);
-        const osId = $('oneSignalInput').value.trim();
-        if(osId){
-          if(isValidOneSignalAppId(osId)){
-            saveOneSignalId(osId);
-            initOneSignal(osId);
-          } else {
-            alert(
-              'Connected ✓ but the OneSignal App ID doesn\'t look valid, so it was not saved.\n\n' +
-              'A real OneSignal App ID is a UUID like 12345678-abcd-1234-abcd-1234567890ab ' +
-              '(OneSignal dashboard -> Settings -> Keys & IDs). Fix it in Settings and tap "Enable notifications" when ready.'
-            );
-          }
-        }
         showApp();
       }
     } catch(err) {
